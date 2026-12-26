@@ -100,4 +100,10 @@ export const dashboardService = {
   getMetrics: () => api.get('/dashboard/metrics'),
 };
 
+// AI Assistant Endpoints (NVIDIA Perplexity Decider v1.3)
+export const aiService = {
+  chat: (message) => api.post('/ai/chat', { message }),
+  classifyComplaint: (data) => api.post('/ai/classify-complaint', data),
+};
+
 export default api;
