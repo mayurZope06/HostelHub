@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import AiAssistantWidget from '../common/AiAssistantWidget';
 
 const Layout = () => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -46,6 +47,8 @@ const Layout = () => {
           <Outlet />
         </main>
       </div>
+
+      <AiAssistantWidget />
     </div>
   );
 };
