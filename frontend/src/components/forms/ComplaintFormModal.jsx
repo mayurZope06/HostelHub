@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Sparkles } from 'lucide-react';
 import Modal from '../common/Modal';
-import { complaintService } from '../../services/api';
+import { complaintService, aiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
@@ -8,6 +9,7 @@ const ComplaintFormModal = ({ isOpen, onClose, complaint, onSuccess }) => {
   const { user, isAdmin } = useAuth();
   const { addToast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClassifying, setIsClassifying] = useState(false);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -42,6 +44,34 @@ const ComplaintFormModal = ({ isOpen, onClose, complaint, onSuccess }) => {
       });
     }
   }, [complaint, isOpen, user]);
+
+  const handleAutoClassify = async () => {
+    if (!formData.title.trim() && !formData.description.trim()) {
+      addToast('Enter a title or description first so AI can classify it', 'error');
+      return;
+    }
+    setIsClassifying(true);
+    try {
+      const res = await aiService.classifyComplaint({
+        title: formData.title,
+        description: formData.description,
+      });
+      const result = res.data?.data;
+      if (result?.category && result?.priority) {
+        setFormData((prev) => ({
+          ...prev,
+          category: result.category,
+          priority: result.priority,
+        }));
+        const label = result.source === 'nvidia-decider' ? 'NVIDIA Decider' : 'Smart Classifier';
+        addToast(`${label}: ${result.category} • ${result.priority} priority`, 'success');
+      }
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Could not auto-classify complaint', 'error');
+    } finally {
+      setIsClassifying(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -162,7 +192,27 @@ const ComplaintFormModal = ({ isOpen, onClose, complaint, onSuccess }) => {
 
           {/* Description */}
           <div className="form-group form-full">
-            <label className="form-label">Detailed Description *</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label className="form-label" style={{ marginBottom: 0 }}>Detailed Description *</label>
+              {!complaint && (
+                <button
+                  type="button"
+                  onClick={handleAutoClassify}
+                  disabled={isClassifying}
+                  className="btn btn-secondary"
+                  style={{
+                    padding: '4px 10px',
+                    fontSize: '0.76rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                  }}
+                >
+                  <Sparkles size={13} />
+                  {isClassifying ? 'Classifying...' : 'AI Auto-Classify'}
+                </button>
+              )}
+            </div>
             <textarea
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
