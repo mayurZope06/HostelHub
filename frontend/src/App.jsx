@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext';
 import Layout from './components/layout/Layout';
 
 // Pages
+import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
@@ -57,30 +58,48 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   return children;
 };
 
+// Smart Root Route: Entrata-style public website when logged out, Operations Console when logged in
+const RootRoute = () => {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#0b1221',
+          color: '#ffffff',
+          fontSize: '1.05rem',
+          fontWeight: 700,
+        }}
+      >
+        Loading HostelHub Platform...
+      </div>
+    );
+  }
+  return isAuthenticated ? <Layout /> : <LandingPage />;
+};
+
 function AppRoutes() {
   return (
     <Routes>
-      {/* Public Authentication Routes */}
+      {/* Public Entrata-Style Website & Auth Routes */}
+      <Route path="/home" element={<LandingPage />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* Protected Master Layout Routes */}
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <Layout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<Dashboard />} />
-        <Route path="students" element={<Students />} />
-        <Route path="rooms" element={<Rooms />} />
-        <Route path="allocations" element={<Allocations />} />
-        <Route path="fees" element={<Fees />} />
-        <Route path="complaints" element={<Complaints />} />
-        <Route path="notices" element={<Notices />} />
-        <Route path="portal" element={<StudentPortal />} />
+      {/* Root & Protected Master Layout Routes */}
+      <Route path="/" element={<RootRoute />}>
+        <Route index element={<ProtectedRoute allowedRoles={['admin']}><Dashboard /></ProtectedRoute>} />
+        <Route path="students" element={<ProtectedRoute allowedRoles={['admin']}><Students /></ProtectedRoute>} />
+        <Route path="rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
+        <Route path="allocations" element={<ProtectedRoute allowedRoles={['admin']}><Allocations /></ProtectedRoute>} />
+        <Route path="fees" element={<ProtectedRoute><Fees /></ProtectedRoute>} />
+        <Route path="complaints" element={<ProtectedRoute><Complaints /></ProtectedRoute>} />
+        <Route path="notices" element={<ProtectedRoute><Notices /></ProtectedRoute>} />
+        <Route path="portal" element={<ProtectedRoute><StudentPortal /></ProtectedRoute>} />
       </Route>
 
       {/* Fallback */}
