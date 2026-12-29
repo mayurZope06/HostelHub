@@ -173,7 +173,8 @@ const AiAssistantWidget = () => {
               alignItems: 'center',
               justifyContent: 'space-between',
               padding: '14px 16px',
-              background: 'var(--primary-gradient)',
+              background: '#0b1221',
+              borderBottom: '2px solid #E42127',
               color: '#ffffff',
             }}
           >
