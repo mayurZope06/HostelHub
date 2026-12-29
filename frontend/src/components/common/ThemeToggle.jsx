@@ -100,7 +100,7 @@ const ThemeToggle = ({ variant = 'header', className = '', showLabel = true }) =
       id="theme-icon-toggle"
       title={`Switch to ${isDark ? 'Light' : 'Dark'} Mode (Alt+T)`}
     >
-      {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#4f46e5" />}
+      {isDark ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#E42127" />}
     </button>
   );
 };
