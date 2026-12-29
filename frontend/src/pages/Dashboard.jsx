@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dashboardService, allocationService } from '../services/api';
 import { useToast } from '../context/ToastContext';
-import { useAuth } from '../context/AuthContext';
 import StatCard from '../components/common/StatCard';
 import Badge from '../components/common/Badge';
 
@@ -12,18 +11,12 @@ import {
   Receipt,
   AlertCircle,
   Plus,
-  UserCheck,
-  Building,
-  ArrowUpRight,
-  Clock,
-  CheckCircle2,
   Bell,
   Building2,
-  Sparkles,
   ArrowRight,
-  ShieldCheck,
   KeyRound,
-  FileText,
+  BarChart3,
+  Globe,
 } from 'lucide-react';
 
 // Modals
@@ -33,12 +26,18 @@ import AllocationFormModal from '../components/forms/AllocationFormModal';
 import FeePaymentModal from '../components/forms/FeePaymentModal';
 import NoticeFormModal from '../components/forms/NoticeFormModal';
 
+const WORKSPACE_TABS = [
+  { id: 'overview', label: 'Command Overview' },
+  { id: 'blocks', label: 'Blocks & Rooms' },
+  { id: 'ledger', label: 'Revenue Ledger' },
+  { id: 'ai-triage', label: 'Maintenance Queue' },
+];
+
 const Dashboard = () => {
   const [metrics, setMetrics] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedBlockTab, setSelectedBlockTab] = useState('All');
+  const [activeTab, setActiveTab] = useState('overview');
   const { addToast } = useToast();
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   // Modals state
@@ -57,7 +56,7 @@ const Dashboard = () => {
     try {
       const res = await dashboardService.getMetrics();
       setMetrics(res.data.data);
-    } catch (err) {
+    } catch {
       addToast('Error loading dashboard analytics', 'error');
     } finally {
       setIsLoading(false);
@@ -77,459 +76,719 @@ const Dashboard = () => {
 
   if (isLoading || !metrics) {
     return (
-      <div style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-        <div style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-          Loading Hostel Operations Dashboard...
+      <div style={{ padding: '4.5rem 2rem', textAlign: 'center' }}>
+        <div style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+          Loading Hostel Operations Command...
         </div>
-        <p style={{ fontSize: '0.88rem', marginTop: '0.4rem' }}>Synchronizing resident roster and room inventory</p>
+        <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+          Pulling live occupancy, fee ledgers, and ticket queues
+        </p>
       </div>
     );
   }
 
-  const { students, rooms, fees, complaints, recentAllocations, recentFees, recentComplaints, recentNotices, monthlyStats } = metrics;
+  const {
+    students,
+    rooms,
+    fees,
+    complaints,
+    recentAllocations = [],
+    recentComplaints = [],
+    recentNotices = [],
+    monthlyStats = [],
+  } = metrics;
+
+  const maxMonthlyTotal = Math.max(
+    1,
+    ...monthlyStats.map((item) => (item.collected || 0) + (item.pending || 0))
+  );
+
+  const openTicketCount = (complaints.pending || 0) + (complaints.inProgress || 0);
+  const collectionPct = Number(fees.collectionPercentage || 0);
 
   return (
-    <div>
-      {/* Hero Welcome Banner */}
-      <div className="hero-banner">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.5rem', position: 'relative', zIndex: 2 }}>
-          <div>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: 'rgba(255, 255, 255, 0.18)', backdropFilter: 'blur(8px)', padding: '0.35rem 0.85rem', borderRadius: 'var(--radius-full)', fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.75rem' }}>
-              <Sparkles size={14} color="#fde047" />
-              Academic Term 2025-2026 • Live Monitoring
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {/* Clean White Enterprise Operations Header Card */}
+      <section
+        className="card"
+        style={{
+          padding: '1.65rem 1.85rem',
+          borderRadius: '14px',
+          borderLeft: '4px solid #E42127',
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1.25rem',
+          }}
+        >
+          <div style={{ maxWidth: '640px' }}>
+            <div
+              style={{
+                fontSize: '0.7rem',
+                fontWeight: 800,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+                color: '#E42127',
+                marginBottom: '0.35rem',
+              }}
+            >
+              HostelHub Operations
             </div>
-            <h1 style={{ fontSize: '2.1rem', fontWeight: 800, color: '#ffffff', lineHeight: 1.15 }}>
-              Hostel Command & Operations Hub
+            <h1
+              style={{
+                fontSize: 'clamp(1.5rem, 2.3vw, 1.95rem)',
+                fontWeight: 900,
+                letterSpacing: '-0.03em',
+                lineHeight: 1.12,
+                color: '#111827',
+                marginBottom: '0.35rem',
+              }}
+            >
+              Operations Command Center
             </h1>
-            <p style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.96rem', maxWidth: '580px', marginTop: '0.4rem' }}>
-              Currently managing <strong>{students.allocated} active residents</strong> across {rooms.total} rooms. Overall campus bed capacity is at <strong>{rooms.occupancyRate}%</strong>.
+            <p style={{ color: '#4b5563', fontSize: '0.92rem', lineHeight: 1.5 }}>
+              Managing <strong style={{ color: '#111827' }}>{students.allocated} active residents</strong> across{' '}
+              <strong style={{ color: '#111827' }}>{rooms.total} rooms</strong> — live occupancy is{' '}
+              <strong style={{ color: '#E42127' }}>{rooms.occupancyRate}%</strong> with{' '}
+              <strong style={{ color: '#111827' }}>{openTicketCount} open ticket(s)</strong>.
             </p>
           </div>
 
-          {/* Quick Action Buttons on Hero */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.55rem' }}>
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               <button
                 onClick={() => setIsAllocationModalOpen(true)}
-                className="btn btn-secondary"
-                style={{ background: '#ffffff', color: '#1e3a8a', fontWeight: 800, boxShadow: '0 4px 14px rgba(0,0,0,0.1)' }}
+                className="btn btn-primary"
               >
-                <KeyRound size={16} color="#2563eb" />
+                <KeyRound size={15} />
                 Allot Room
               </button>
               <button
                 onClick={() => setIsStudentModalOpen(true)}
                 className="btn btn-secondary"
-                style={{ background: 'rgba(255, 255, 255, 0.15)', color: '#ffffff', border: '1px solid rgba(255, 255, 255, 0.3)' }}
               >
-                <Plus size={16} />
-                New Student
+                <Plus size={15} />
+                Add Student
               </button>
             </div>
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => setIsFeeModalOpen(true)}
-                className="btn btn-secondary"
-                style={{ background: 'rgba(255, 255, 255, 0.15)', color: '#ffffff', border: '1px solid rgba(255, 255, 255, 0.3)', fontSize: '0.82rem' }}
-              >
-                <Receipt size={14} />
+            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <button onClick={() => setIsFeeModalOpen(true)} className="btn btn-secondary btn-sm">
+                <Receipt size={13} />
                 Issue Invoice
               </button>
-              <button
-                onClick={() => setIsNoticeModalOpen(true)}
-                className="btn btn-secondary"
-                style={{ background: 'rgba(255, 255, 255, 0.15)', color: '#ffffff', border: '1px solid rgba(255, 255, 255, 0.3)', fontSize: '0.82rem' }}
-              >
-                <Bell size={14} />
-                Broadcast Notice
+              <button onClick={() => setIsNoticeModalOpen(true)} className="btn btn-secondary btn-sm">
+                <Bell size={13} />
+                Post Notice
+              </button>
+              <button onClick={() => navigate('/home')} className="btn btn-secondary btn-sm">
+                <Globe size={13} />
+                Website
               </button>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Entrata-Style Pill Workspace Tabs */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+        }}
+      >
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          {WORKSPACE_TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  padding: '0.55rem 1.15rem',
+                  borderRadius: '9999px',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  transition: 'all 0.16s ease',
+                  border: active ? '1px solid #0b1221' : '1px solid var(--border-color)',
+                  background: active ? '#0b1221' : 'var(--bg-surface)',
+                  color: active ? '#ffffff' : 'var(--text-secondary)',
+                  boxShadow: active ? '0 8px 18px -8px rgba(11, 18, 33, 0.5)' : 'var(--shadow-xs)',
+                }}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            fontSize: '0.76rem',
+            fontWeight: 700,
+            color: 'var(--success)',
+            background: 'var(--success-bg)',
+            border: '1px solid var(--success-border)',
+            padding: '0.3rem 0.75rem',
+            borderRadius: '9999px',
+          }}
+        >
+          <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--success)' }} />
+          Real-time sync active
+        </span>
       </div>
 
-      {/* Primary KPI Metrics Grid */}
-      <div className="stats-grid">
-        <StatCard
-          title="Campus Residents"
-          value={students.total}
-          subtext={`${students.allocated} allotted • ${students.unallocated} awaiting allotment`}
-          icon={Users}
-          color="#2563eb"
-          trend="+14%"
-        />
-
+      {/* Primary KPI Grid (Always Visible) */}
+      <div className="stats-grid" style={{ marginBottom: 0 }}>
         <StatCard
           title="Bed Occupancy"
           value={`${rooms.occupancyRate}%`}
-          subtext={`${rooms.occupiedBeds} occupied / ${rooms.vacantBeds} available beds`}
+          subtext={`${rooms.occupiedBeds} occupied • ${rooms.vacantBeds} vacant beds`}
           icon={BedDouble}
-          color="#059669"
+          color="#E42127"
+          trend="+6.2%"
         />
-
         <StatCard
-          title="Revenue Invoiced"
-          value={`₹${(fees.totalInvoiced / 1000).toFixed(1)}k`}
-          subtext={`₹${(fees.totalCollected / 1000).toFixed(1)}k collected (${fees.collectionPercentage}%)`}
+          title="Campus Residents"
+          value={students.total}
+          subtext={`${students.allocated} allotted • ${students.unallocated} awaiting`}
+          icon={Users}
+          color="#0b1221"
+          trend="+14%"
+        />
+        <StatCard
+          title="Revenue Collected"
+          value={`₹${(fees.totalCollected / 1000).toFixed(1)}k`}
+          subtext={`${collectionPct}% of ₹${(fees.totalInvoiced / 1000).toFixed(1)}k invoiced`}
           icon={Receipt}
-          color="#0284c7"
+          color="#047857"
           trend="+8.5%"
         />
-
         <StatCard
-          title="Maintenance Tickets"
-          value={complaints.pending + complaints.inProgress}
-          subtext={`${complaints.resolved} resolved • ${complaints.pending} pending action`}
+          title="Open Tickets"
+          value={openTicketCount}
+          subtext={`${complaints.pending} pending • ${complaints.resolved} resolved`}
           icon={AlertCircle}
           color="#d97706"
         />
       </div>
 
-      {/* Interactive Hostel Blocks / Wings Visualizer */}
-      <div className="card" style={{ marginBottom: '2rem' }}>
-        <div className="card-header">
-          <div>
-            <div className="card-title">
-              <Building2 size={22} color="var(--primary-600)" />
-              <span>Campus Residential Wings & Block Overview</span>
-            </div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              Live occupancy distribution across hostel wings and residential blocks
-            </div>
-          </div>
-          <button onClick={() => navigate('/rooms')} className="btn btn-secondary btn-sm">
-            Manage All Rooms <ArrowRight size={14} />
-          </button>
-        </div>
-
-        {/* Block Wings Visual Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
-          {/* Block A */}
-          <div
-            style={{
-              padding: '1.25rem',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              borderLeft: '4px solid #2563eb',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-              <div>
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>Block A</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>North Wing • 4 Rooms</span>
-              </div>
-              <span className="badge badge-success">Operational</span>
-            </div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.6rem' }}>
-              Capacity: <strong>8 Beds</strong> (Rooms A-101, A-102, A-201, A-202)
-            </div>
-            <div className="progress-bar-container">
-              <div className="progress-bar-fill" style={{ width: '45%', background: '#2563eb' }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '0.4rem', color: 'var(--text-muted)' }}>
-              <span>AC / Single / Twin Sharing</span>
-              <strong style={{ color: 'var(--success)' }}>Available</strong>
-            </div>
-          </div>
-
-          {/* Block B */}
-          <div
-            style={{
-              padding: '1.25rem',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              borderLeft: '4px solid #059669',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-              <div>
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>Block B</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>South Wing • 4 Rooms</span>
-              </div>
-              <span className="badge badge-success">Operational</span>
-            </div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.6rem' }}>
-              Capacity: <strong>10 Beds</strong> (Rooms B-101, B-102, B-201, B-202)
-            </div>
-            <div className="progress-bar-container">
-              <div className="progress-bar-fill" style={{ width: '30%', background: '#059669' }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '0.4rem', color: 'var(--text-muted)' }}>
-              <span>Twin / Triple / Dormitory</span>
-              <strong style={{ color: 'var(--success)' }}>Available</strong>
-            </div>
-          </div>
-
-          {/* Block C */}
-          <div
-            style={{
-              padding: '1.25rem',
-              borderRadius: 'var(--radius-lg)',
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              borderLeft: '4px solid #d97706',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-              <div>
-                <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)' }}>Block C</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Courtyard Wing • 4 Rooms</span>
-              </div>
-              <span className="badge badge-warning">1 Room Maintenance</span>
-            </div>
-            <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.6rem' }}>
-              Capacity: <strong>8 Beds</strong> (Rooms C-101, C-102, C-201, C-202)
-            </div>
-            <div className="progress-bar-container">
-              <div className="progress-bar-fill" style={{ width: '25%', background: '#d97706' }} />
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', marginTop: '0.4rem', color: 'var(--text-muted)' }}>
-              <span>Executive / Balcony Deluxe</span>
-              <strong style={{ color: 'var(--primary-600)' }}>Partial</strong>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Middle Grid: Financial Velocity & Room Health */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-        {/* Room Status Gauge */}
-        <div className="card">
-          <div className="card-header">
-            <div className="card-title">
-              <BedDouble size={20} color="var(--primary-600)" />
-              <span>Room Operational Status</span>
-            </div>
-            <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)' }}>
-              {rooms.total} Total Rooms
-            </span>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem' }}>
-            <div style={{ padding: '1rem', background: 'var(--success-bg)', borderRadius: 'var(--radius-md)', border: '1px solid var(--success-border)' }}>
-              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--success)', fontWeight: 800 }}>Available (Vacant)</span>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--success)' }}>
-                {rooms.breakdown?.available || 0}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Ready for student check-in</div>
-            </div>
-
-            <div style={{ padding: '1rem', background: 'var(--warning-bg)', borderRadius: 'var(--radius-md)', border: '1px solid var(--warning-border)' }}>
-              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--warning)', fontWeight: 800 }}>Partially Occupied</span>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--warning)' }}>
-                {rooms.breakdown?.partial || 0}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Vacant beds remain</div>
-            </div>
-
-            <div style={{ padding: '1rem', background: 'var(--primary-50)', borderRadius: 'var(--radius-md)', border: '1px solid var(--primary-200)' }}>
-              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--primary-600)', fontWeight: 800 }}>Fully Occupied</span>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--primary-600)' }}>
-                {rooms.breakdown?.full || 0}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Operating at 100% capacity</div>
-            </div>
-
-            <div style={{ padding: '1rem', background: 'var(--danger-bg)', borderRadius: 'var(--radius-md)', border: '1px solid var(--danger-border)' }}>
-              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: 'var(--danger)', fontWeight: 800 }}>Maintenance</span>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--danger)' }}>
-                {rooms.breakdown?.maintenance || 0}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Offline for repair</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Revenue Velocity Chart */}
-        <div className="card">
-          <div className="card-header">
-            <div className="card-title">
-              <Receipt size={20} color="#0284c7" />
-              <span>Revenue Collection Velocity</span>
-            </div>
-            <button onClick={() => navigate('/fees')} className="btn btn-secondary btn-sm">
-              Invoices <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem 1rem', background: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-              <div>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Total Collected</span>
-                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#059669' }}>
-                  ₹{Number(fees.totalCollected).toLocaleString()}
-                </div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Pending & Overdue</span>
-                <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#dc2626' }}>
-                  ₹{Number(fees.totalPending + fees.totalOverdue).toLocaleString()}
-                </div>
-              </div>
-            </div>
-
-            {/* Monthly Trend Bars */}
-            {monthlyStats.slice(2).map((item) => {
-              const total = item.collected + item.pending;
-              const pct = total > 0 ? (item.collected / total) * 100 : 0;
-              return (
-                <div key={item.month}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem', marginBottom: '0.25rem' }}>
-                    <span style={{ fontWeight: 700 }}>{item.month} Session</span>
-                    <span style={{ color: 'var(--text-muted)' }}>
-                      ₹{(item.collected / 1000).toFixed(0)}k of ₹{(total / 1000).toFixed(0)}k ({pct.toFixed(0)}%)
-                    </span>
+      {/* OVERVIEW & LEDGER: Vertical Revenue Chart + Dark Layered AI Queue */}
+      {(activeTab === 'overview' || activeTab === 'ledger' || activeTab === 'ai-triage') && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns:
+              activeTab === 'overview' ? 'repeat(auto-fit, minmax(360px, 1fr))' : '1fr',
+            gap: '1.35rem',
+          }}
+        >
+          {/* Revenue Velocity Column Chart */}
+          {(activeTab === 'overview' || activeTab === 'ledger') && (
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div className="card-header" style={{ marginBottom: 0, paddingBottom: '0.85rem' }}>
+                <div>
+                  <div className="card-title" style={{ fontSize: '1.08rem' }}>
+                    <BarChart3 size={19} color="#E42127" />
+                    <span>Monthly Revenue Collection</span>
                   </div>
-                  <div className="progress-bar-container" style={{ height: '8px' }}>
-                    <div className="progress-bar-fill" style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #2563eb, #059669)' }} />
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                    Invoiced vs. settled fee velocity across recent sessions
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+                <button onClick={() => navigate('/fees')} className="btn btn-secondary btn-sm">
+                  Fee Ledger <ArrowRight size={13} />
+                </button>
+              </div>
 
-      {/* Bottom Grid: Recent Allocations & Pinned Notices */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
-        {/* Recent Room Allocations */}
-        <div className="table-card">
-          <div style={{ padding: '1.25rem 1.6rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800 }}>Recent Room Allotments</h3>
-            <button onClick={() => navigate('/allocations')} className="btn btn-secondary btn-sm">
-              All Allotments <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <div className="table-responsive">
-            <table className="custom-table">
-              <thead>
-                <tr>
-                  <th>Resident</th>
-                  <th>Room</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentAllocations.slice(0, 5).map((alloc) => (
-                  <tr key={alloc._id}>
-                    <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        {alloc.student?.avatar ? (
-                          <img
-                            src={alloc.student.avatar}
-                            alt=""
-                            style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }}
-                          />
-                        ) : (
-                          <div
-                            style={{
-                              width: '36px',
-                              height: '36px',
-                              borderRadius: '50%',
-                              background: 'var(--primary-gradient)',
-                              color: 'white',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '0.82rem',
-                              fontWeight: 800,
-                            }}
-                          >
-                            {alloc.student?.firstName?.charAt(0) || 'S'}
-                          </div>
-                        )}
-                        <div>
-                          <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                            {alloc.student?.firstName} {alloc.student?.lastName}
-                          </div>
-                          <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                            {alloc.student?.registrationNumber}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td>
-                      <span style={{ fontWeight: 800, color: 'var(--primary-600)' }}>
-                        Room {alloc.room?.roomNumber}
-                      </span>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                        {alloc.room?.block}
-                      </div>
-                    </td>
-
-                    <td>
-                      <Badge status={alloc.status} />
-                    </td>
-
-                    <td>
-                      {alloc.status === 'Active' && (
-                        <button
-                          onClick={() => handleCheckoutAllocation(alloc._id, alloc.room?.roomNumber)}
-                          className="btn btn-secondary btn-sm"
-                          style={{ color: 'var(--danger)', fontSize: '0.75rem', padding: '0.25rem 0.6rem' }}
-                        >
-                          Checkout
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Notices Board Widget */}
-        <div className="card">
-          <div className="card-header">
-            <div className="card-title">
-              <Bell size={20} color="#d97706" />
-              <span>Campus Announcements</span>
-            </div>
-            <button onClick={() => navigate('/notices')} className="btn btn-secondary btn-sm">
-              All Notices <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            {recentNotices.map((n) => (
               <div
-                key={n._id}
                 style={{
-                  padding: '1rem',
-                  borderRadius: 'var(--radius-md)',
-                  background: n.isPinned ? 'var(--primary-50)' : 'var(--bg-secondary)',
-                  border: n.isPinned ? '1px solid var(--primary-200)' : '1px solid var(--border-color)',
-                  boxShadow: 'var(--shadow-xs)',
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, 1fr)',
+                  gap: '0.85rem',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                    {n.isPinned && (
-                      <span style={{ fontSize: '0.68rem', background: '#2563eb', color: 'white', padding: '0.1rem 0.45rem', borderRadius: '4px', fontWeight: 800 }}>
-                        PINNED
-                      </span>
-                    )}
-                    <span style={{ fontWeight: 800, fontSize: '0.92rem' }}>{n.title}</span>
+                <div
+                  style={{
+                    padding: '0.9rem 1.05rem',
+                    background: 'var(--bg-primary)',
+                    borderRadius: '12px',
+                    border: '1px solid var(--border-color)',
+                  }}
+                >
+                  <div style={{ fontSize: '0.69rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+                    Total Collected
                   </div>
-                  <Badge status={n.category} text={n.category} />
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: 'var(--success)', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
+                    ₹{Number(fees.totalCollected || 0).toLocaleString('en-IN')}
+                  </div>
                 </div>
-                <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-                  {n.content?.substring(0, 115)}...
-                </p>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.45rem' }}>
-                  Posted by <strong>{n.postedBy || 'Hostel Admin'}</strong> • {new Date(n.createdAt).toLocaleDateString()}
+                <div
+                  style={{
+                    padding: '0.9rem 1.05rem',
+                    background: 'var(--bg-primary)',
+                    borderRadius: '12px',
+                    border: '1px solid var(--border-color)',
+                  }}
+                >
+                  <div style={{ fontSize: '0.69rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+                    Pending &amp; Overdue
+                  </div>
+                  <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#E42127', marginTop: '0.15rem', fontVariantNumeric: 'tabular-nums' }}>
+                    ₹{Number((fees.totalPending || 0) + (fees.totalOverdue || 0)).toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Crisp Vertical Bar Chart matching Entrata Landing Mockup */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-end',
+                  gap: '0.85rem',
+                  height: '185px',
+                  padding: '0.75rem 0.5rem 0.25rem',
+                  borderBottom: '1px solid var(--border-color)',
+                }}
+              >
+                {monthlyStats.map((item, idx) => {
+                  const total = (item.collected || 0) + (item.pending || 0);
+                  const collectedH = Math.max(8, Math.round(((item.collected || 0) / maxMonthlyTotal) * 100));
+                  const isLatest = idx === monthlyStats.length - 1;
+                  return (
+                    <div
+                      key={item.month}
+                      style={{
+                        flex: 1,
+                        height: '100%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
+                        gap: '0.35rem',
+                      }}
+                    >
+                      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+                        ₹{((item.collected || 0) / 1000).toFixed(0)}k
+                      </span>
+                      <div
+                        title={`${item.month}: ₹${(item.collected || 0).toLocaleString()} collected / ₹${total.toLocaleString()} total`}
+                        style={{
+                          width: '100%',
+                          maxWidth: '48px',
+                          height: `${collectedH}%`,
+                          borderRadius: '8px 8px 0 0',
+                          background: isLatest ? '#E42127' : '#0b1221',
+                          transition: 'height 0.5s ease',
+                          boxShadow: isLatest ? '0 8px 18px -6px rgba(228, 33, 39, 0.45)' : 'none',
+                        }}
+                      />
+                      <span
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: isLatest ? 800 : 600,
+                          color: isLatest ? '#E42127' : 'var(--text-muted)',
+                        }}
+                      >
+                        {item.month}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Clean White Maintenance Queue Card */}
+          {(activeTab === 'overview' || activeTab === 'ai-triage') && (
+            <div
+              className="card"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: '1.1rem',
+              }}
+            >
+              <div>
+                <div className="card-header" style={{ marginBottom: '1rem', paddingBottom: '0.85rem' }}>
+                  <div>
+                    <div className="card-title" style={{ fontSize: '1.08rem' }}>
+                      <AlertCircle size={19} color="#E42127" />
+                      <span>Maintenance Queue</span>
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                      Latest resident tickets ordered by recency
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => navigate('/complaints')}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    Open Queue <ArrowRight size={13} />
+                  </button>
+                </div>
+
+                {recentComplaints.length === 0 ? (
+                  <div style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+                    No active maintenance complaints right now.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {recentComplaints.slice(0, activeTab === 'ai-triage' ? 6 : 4).map((c) => {
+                      const isUrgent = c.priority === 'Urgent';
+                      const isHigh = c.priority === 'High';
+                      return (
+                        <div
+                          key={c._id}
+                          onClick={() => navigate('/complaints')}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '0.75rem',
+                            padding: '0.8rem 0.95rem',
+                            borderRadius: '10px',
+                            background: 'var(--bg-primary)',
+                            border: isUrgent
+                              ? '1px solid #fecaca'
+                              : '1px solid var(--border-color)',
+                            borderLeft: isUrgent ? '3.5px solid #E42127' : '1px solid var(--border-color)',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div
+                              style={{
+                                fontSize: '0.86rem',
+                                fontWeight: 700,
+                                color: '#111827',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}
+                            >
+                              {c.title}
+                            </div>
+                            <div style={{ fontSize: '0.73rem', color: '#6b7280', marginTop: '0.15rem' }}>
+                              Room {c.roomNumber} • {c.category} • {c.status}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              flexShrink: 0,
+                              fontSize: '0.68rem',
+                              fontWeight: 800,
+                              padding: '0.22rem 0.6rem',
+                              borderRadius: '9999px',
+                              background: isUrgent
+                                ? '#fef2f2'
+                                : isHigh
+                                ? '#fffbeb'
+                                : '#f3f4f6',
+                              color: isUrgent ? '#E42127' : isHigh ? '#b45309' : '#374151',
+                              border: `1px solid ${isUrgent ? '#fecaca' : isHigh ? '#fde68a' : '#e5e7eb'}`,
+                            }}
+                          >
+                            {c.priority}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  paddingTop: '0.8rem',
+                  borderTop: '1px solid var(--border-subtle)',
+                  fontSize: '0.74rem',
+                  color: 'var(--text-muted)',
+                }}
+              >
+                <span>{complaints.pending} pending • {complaints.inProgress} in progress</span>
+                <span style={{ color: '#047857', fontWeight: 700 }}>{complaints.resolved} resolved</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* BLOCKS & ROOM HEALTH */}
+      {(activeTab === 'overview' || activeTab === 'blocks') && (
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <div className="card-title" style={{ fontSize: '1.08rem' }}>
+                <Building2 size={20} color="#E42127" />
+                <span>Residential Blocks &amp; Room Status</span>
+              </div>
+              <div style={{ fontSize: '0.79rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                Live bed distribution across {rooms.total} rooms ({rooms.totalCapacity} total beds)
+              </div>
+            </div>
+            <button onClick={() => navigate('/rooms')} className="btn btn-secondary btn-sm">
+              Manage Rooms <ArrowRight size={13} />
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '0.9rem',
+              marginBottom: '1.25rem',
+            }}
+          >
+            {[
+              { label: 'Available (Vacant)', count: rooms.breakdown?.available || 0, sub: 'Ready for check-in', accent: '#047857' },
+              { label: 'Partially Occupied', count: rooms.breakdown?.partial || 0, sub: 'Open beds remain', accent: '#d97706' },
+              { label: 'Fully Occupied', count: rooms.breakdown?.full || 0, sub: 'At 100% capacity', accent: '#0b1221' },
+              { label: 'Maintenance', count: rooms.breakdown?.maintenance || 0, sub: 'Offline for repair', accent: '#E42127' },
+            ].map((item) => (
+              <div
+                key={item.label}
+                style={{
+                  padding: '1rem 1.15rem',
+                  borderRadius: '12px',
+                  background: 'var(--bg-primary)',
+                  border: '1px solid var(--border-color)',
+                  borderLeft: `3.5px solid ${item.accent}`,
+                }}
+              >
+                <div style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+                  {item.label}
+                </div>
+                <div style={{ fontSize: '1.75rem', fontWeight: 900, color: 'var(--text-primary)', lineHeight: 1.1, margin: '0.25rem 0' }}>
+                  {item.count}
+                </div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{item.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: '1rem',
+            }}
+          >
+            {[
+              { name: 'Block A', sub: 'North Wing • 4 Rooms', cap: '8 Beds (A-101 to A-202)', pct: 45, col: '#E42127', status: 'Operational', note: 'AC / Single / Twin' },
+              { name: 'Block B', sub: 'South Wing • 4 Rooms', cap: '10 Beds (B-101 to B-202)', pct: 30, col: '#047857', status: 'Operational', note: 'Twin / Triple / Dorm' },
+              { name: 'Block C', sub: 'Courtyard Wing • 4 Rooms', cap: '8 Beds (C-101 to C-202)', pct: 25, col: '#d97706', status: '1 Maintenance', note: 'Executive / Deluxe' },
+            ].map((block) => (
+              <div
+                key={block.name}
+                style={{
+                  padding: '1.15rem',
+                  borderRadius: '12px',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-color)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                  <div>
+                    <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)' }}>{block.name}</div>
+                    <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>{block.sub}</div>
+                  </div>
+                  <span className={`badge ${block.status === 'Operational' ? 'badge-success' : 'badge-warning'}`}>
+                    {block.status}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '0.55rem' }}>
+                  Capacity: <strong>{block.cap}</strong>
+                </div>
+                <div className="progress-bar-container" style={{ height: '7px' }}>
+                  <div className="progress-bar-fill" style={{ width: `${block.pct}%`, background: block.col }} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.73rem', marginTop: '0.4rem', color: 'var(--text-muted)' }}>
+                  <span>{block.note}</span>
+                  <strong style={{ color: block.col }}>{block.pct}% filled</strong>
                 </div>
               </div>
             ))}
           </div>
         </div>
-      </div>
+      )}
+
+      {/* BOTTOM: Recent Room Allotments & Announcements */}
+      {activeTab === 'overview' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.35rem' }}>
+          {/* Recent Allocations Table */}
+          <div className="table-card">
+            <div style={{ padding: '1.2rem 1.45rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 800 }}>Recent Room Allotments</h3>
+                <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Latest check-ins and active assignments</p>
+              </div>
+              <button onClick={() => navigate('/allocations')} className="btn btn-secondary btn-sm">
+                View All <ArrowRight size={13} />
+              </button>
+            </div>
+
+            <div className="table-responsive">
+              <table className="custom-table">
+                <thead>
+                  <tr>
+                    <th>Resident</th>
+                    <th>Room</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentAllocations.slice(0, 5).map((alloc) => (
+                    <tr key={alloc._id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                          {alloc.student?.avatar ? (
+                            <img
+                              src={alloc.student.avatar}
+                              alt=""
+                              style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <div
+                              style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '50%',
+                                background: '#0b1221',
+                                color: '#ffffff',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '0.8rem',
+                                fontWeight: 800,
+                              }}
+                            >
+                              {alloc.student?.firstName?.charAt(0) || 'S'}
+                            </div>
+                          )}
+                          <div>
+                            <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: '0.87rem' }}>
+                              {alloc.student?.firstName} {alloc.student?.lastName}
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                              {alloc.student?.registrationNumber}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span style={{ fontWeight: 800, color: '#E42127', fontSize: '0.86rem' }}>
+                          Room {alloc.room?.roomNumber}
+                        </span>
+                        <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
+                          {alloc.room?.block}
+                        </div>
+                      </td>
+
+                      <td>
+                        <Badge status={alloc.status} />
+                      </td>
+
+                      <td>
+                        {alloc.status === 'Active' && (
+                          <button
+                            onClick={() => handleCheckoutAllocation(alloc._id, alloc.room?.roomNumber)}
+                            className="btn btn-secondary btn-sm"
+                            style={{ color: 'var(--danger)', fontSize: '0.73rem', padding: '0.28rem 0.65rem' }}
+                          >
+                            Checkout
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Campus Announcements Card */}
+          <div className="card">
+            <div className="card-header">
+              <div>
+                <div className="card-title" style={{ fontSize: '1.05rem' }}>
+                  <Bell size={18} color="#E42127" />
+                  <span>Campus Announcements</span>
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>
+                  Pinned alerts and resident broadcasts
+                </div>
+              </div>
+              <button onClick={() => navigate('/notices')} className="btn btn-secondary btn-sm">
+                All Notices <ArrowRight size={13} />
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {recentNotices.map((n) => (
+                <div
+                  key={n._id}
+                  style={{
+                    padding: '0.95rem 1.05rem',
+                    borderRadius: '12px',
+                    background: n.isPinned ? 'var(--primary-50)' : 'var(--bg-primary)',
+                    border: n.isPinned ? '1px solid var(--primary-200)' : '1px solid var(--border-color)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.3rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                      {n.isPinned && (
+                        <span
+                          style={{
+                            fontSize: '0.64rem',
+                            background: '#E42127',
+                            color: '#ffffff',
+                            padding: '0.12rem 0.45rem',
+                            borderRadius: '9999px',
+                            fontWeight: 800,
+                            flexShrink: 0,
+                          }}
+                        >
+                          PINNED
+                        </span>
+                      )}
+                      <span style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                        {n.title}
+                      </span>
+                    </div>
+                    <Badge status={n.category} text={n.category} />
+                  </div>
+                  <p style={{ fontSize: '0.81rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                    {n.content?.substring(0, 115)}
+                    {n.content?.length > 115 ? '...' : ''}
+                  </p>
+                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
+                    {n.postedBy || 'Hostel Admin'} • {new Date(n.createdAt).toLocaleDateString()}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Modals */}
       <StudentFormModal
