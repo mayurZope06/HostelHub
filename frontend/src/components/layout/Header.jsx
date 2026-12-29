@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Menu, Bell, ShieldCheck, User, Sparkles, Building2, Search, ArrowRight, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import ThemeToggle from '../common/ThemeToggle';
 
 const Header = ({ onToggleMobile, pageTitle }) => {
   const { user, isAdmin } = useAuth();
-  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [timeStr, setTimeStr] = useState('');
 
@@ -34,16 +31,16 @@ const Header = ({ onToggleMobile, pageTitle }) => {
         </button>
 
         <div>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.025em' }}>
             {pageTitle || 'Hostel Management'}
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginTop: '0.15rem' }}>
-            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-              Campus Term 2025-26
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginTop: '0.12rem' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+              HostelHub Platform • Term 2025-26
             </span>
-            <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: 'var(--text-light)' }} />
-            <span style={{ fontSize: '0.78rem', color: 'var(--primary-600)', fontWeight: 700 }}>
-              Live Time: {timeStr}
+            <span style={{ width: '3.5px', height: '3.5px', borderRadius: '50%', background: 'var(--text-light)' }} />
+            <span style={{ fontSize: '0.75rem', color: 'var(--primary-600)', fontWeight: 700 }}>
+              Live: {timeStr}
             </span>
           </div>
         </div>
@@ -76,9 +73,6 @@ const Header = ({ onToggleMobile, pageTitle }) => {
           />
           Hostel Hub Active
         </div>
-
-        {/* Theme Switcher Toggle Pill */}
-        <ThemeToggle variant="header" />
 
         {/* Notice Board Link */}
         <button
