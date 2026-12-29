@@ -13,10 +13,10 @@ import {
   UserCheck2,
   X,
   PhoneCall,
-  Sparkles,
+  Globe,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import ThemeToggle from '../common/ThemeToggle';
+import BrandMark from '../common/BrandMark';
 
 const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
   const { user, role, logout } = useAuth();
@@ -40,6 +40,7 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
   ];
 
   const navItems = isAdmin ? adminNavItems : studentNavItems;
+  const extendedItems = [...navItems, { name: 'Public Website', path: '/home', icon: Globe }];
 
   return (
     <>
@@ -59,16 +60,17 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
       <aside className={`sidebar ${isMobileOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-header">
           <div className="sidebar-brand">
-            <div className="brand-icon-box">
-              <Building2 size={24} />
-            </div>
+            <BrandMark size={38} />
             <div>
               <div className="brand-text-title">HostelHub</div>
-              <div className="brand-text-subtitle">Campus Residence</div>
+              <div className="brand-text-subtitle">Residence OXP</div>
             </div>
           </div>
           {isMobileOpen && (
-            <button onClick={onCloseMobile} className="btn-icon btn-sm">
+            <button
+              onClick={onCloseMobile}
+              className="btn-icon btn-sm"
+            >
               <X size={18} />
             </button>
           )}
@@ -79,7 +81,7 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
             {isAdmin ? 'Administration Hub' : 'Resident Portal'}
           </div>
 
-          {navItems.map((item) => {
+          {extendedItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -99,64 +101,26 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
           <div
             style={{
               marginTop: 'auto',
-              padding: '1rem',
-              borderRadius: 'var(--radius-md)',
-              background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%)',
+              padding: '0.9rem',
+              borderRadius: '10px',
+              background: '#f9fafb',
               border: '1px solid var(--border-color)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--primary-600)', fontWeight: 800, fontSize: '0.82rem', marginBottom: '0.3rem' }}>
-              <PhoneCall size={14} />
-              Hostel Emergency Desk
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#E42127', fontWeight: 700, fontSize: '0.76rem', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <PhoneCall size={13} />
+              24/7 Duty Desk
             </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              24/7 Warden Duty Hotline:
+            <div style={{ fontSize: '0.74rem', color: '#6b7280' }}>
+              Emergency Warden Hotline
             </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.83rem', color: '#111827', marginTop: '0.18rem' }}>
               +91 (0) 11 2345 6789
             </div>
           </div>
         </nav>
 
         <div className="sidebar-footer">
-          {/* Interface Mode Dual Switcher */}
-          <div style={{ marginBottom: '0.85rem' }}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: '0.35rem',
-                padding: '0 0.15rem',
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
-                  color: 'var(--text-muted)',
-                }}
-              >
-                Theme Mode
-              </span>
-              <span
-                style={{
-                  fontSize: '0.68rem',
-                  fontWeight: 700,
-                  color: 'var(--primary-600)',
-                  background: 'var(--primary-50)',
-                  padding: '0.1rem 0.4rem',
-                  borderRadius: 'var(--radius-sm)',
-                }}
-              >
-                Alt+T
-              </span>
-            </div>
-            <ThemeToggle variant="segmented" />
-          </div>
-
           <div className="user-mini-card">
             {user?.avatar ? (
               <img src={user.avatar} alt="" className="user-avatar" />
@@ -169,20 +133,20 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
               <div
                 style={{
                   fontWeight: 700,
-                  fontSize: '0.86rem',
+                  fontSize: '0.85rem',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
-                  color: 'var(--text-primary)',
+                  color: '#111827',
                 }}
               >
                 {user?.name || 'User'}
               </div>
               <div
                 style={{
-                  fontSize: '0.72rem',
-                  color: 'var(--primary-600)',
-                  fontWeight: 700,
+                  fontSize: '0.71rem',
+                  color: '#6b7280',
+                  fontWeight: 600,
                   textTransform: 'capitalize',
                 }}
               >
@@ -193,9 +157,13 @@ const Sidebar = ({ isMobileOpen, onCloseMobile }) => {
               onClick={logout}
               title="Sign Out"
               className="btn-icon btn-sm"
-              style={{ width: '32px', height: '32px', color: 'var(--danger)' }}
+              style={{
+                width: '30px',
+                height: '30px',
+                color: '#E42127',
+              }}
             >
-              <LogOut size={15} />
+              <LogOut size={14} />
             </button>
           </div>
         </div>
