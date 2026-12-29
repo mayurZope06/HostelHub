@@ -18,7 +18,6 @@ import {
   Trash2,
   Users,
   Wifi,
-  Sparkles,
   Layers,
   Check,
   CheckCircle2,
